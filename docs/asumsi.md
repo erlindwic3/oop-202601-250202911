@@ -20,10 +20,75 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
 ## A-01: batas waktu bentrok
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: TIDAK bentrok.
+- Alasan: Rentang waktu diperlakukan sebagai interval half-open [mulai, selesai).
+  Begitu satu peminjaman selesai pada suatu waktu, aset langsung bisa dipakai lagi
+  mulai waktu itu juga — sesuai praktik umum sistem booking ruangan/aset.
+- Dampak ke kode: JadwalPeminjaman.bentrok() — kondisi tumpang tindih memakai
+  isBefore (strict), sehingga selesai == mulai menghasilkan false.
+- Tes yang membuktikan: BatasBentrokTest.selesaiSamaDenganMulaiTidakDianggapBentrok
+
+## A-02: denda terlambat kurang dari sehari atau lebih dari sehari
+- Pertanyaan: Bagaimana denda dihitung bila terlambat 1 menit atau 25 jam?
+- Keputusan: Pembulatan ke atas — 1 menit dihitung 1 hari, 25 jam dihitung 2 hari.
+- Alasan: Sistem hanya mengenal hari bulat pada hitungDenda. Pembulatan ke atas
+  lebih aman dari sisi pengelola aset dan mencegah celah "terlambat sebentar gratis".
+- Dampak ke kode: implementasi hitungDenda di subkelas Aset (minggu selanjutnya).
+- Tes yang membuktikan: (belum diimplementasikan, akan ditambahkan saat minggu denda)
+
+## A-03: peminjam sama meminjam aset sama dua kali sehari
+- Pertanyaan: Bolehkah satu peminjam meminjam aset yang sama dua kali pada hari yang sama?
+- Keputusan: Boleh, selama rentang waktunya tidak tumpang tindih.
+- Alasan: Aturan bentrok hanya berdasarkan overlap waktu, bukan identitas peminjam
+  atau tanggal. Tidak ada larangan eksplisit di aturan-bisnis.md.
+- Dampak ke kode: JadwalPeminjaman.bentrok() — tidak ada pengecekan tambahan
+  berdasarkan tanggal atau identitas peminjam.
+- Tes yang membuktikan: (tidak dibuatkan tes khusus karena ini konsekuensi alami
+  dari implementasi bentrok yang sudah ada)
+
+## A-04: tanggung jawab bila aset rusak tanpa saksi
+- Pertanyaan: Siapa menanggung biaya bila kondisi aset saat kembali lebih buruk
+  dan tidak ada saksi?
+- Keputusan: Di luar cakupan implementasi kode saat ini — diserahkan ke kebijakan
+  operasional pengelola.
+- Alasan: Tidak ada aktor atau alur bisnis yang menangani sengketa kondisi aset
+  di FR yang ada. Sistem hanya mencatat kondisi, bukan memutuskan tanggung jawab.
+- Dampak ke kode: Tidak ada.
+- Tes yang membuktikan: Tidak ada.
+
+## A-05: pengajuan disetujui tapi aset rusak sebelum serah terima
+- Pertanyaan: Apa yang terjadi pada pengajuan yang sudah disetujui bila aset
+  dinyatakan rusak sebelum serah terima?
+- Keputusan: Di luar cakupan implementasi kode saat ini. Petugas dapat membatalkan
+  peminjaman (DISETUJUI → DIBATALKAN) secara manual.
+- Alasan: Alur DISETUJUI → DIBATALKAN sudah tersedia di aturan perpindahan status.
+  Tidak ada FR yang mengotomasi pembatalan saat aset rusak.
+- Dampak ke kode: Peminjaman.ubahStatus() — DISETUJUI ke DIBATALKAN sudah sah.
+- Tes yang membuktikan: (tercakup di tes perpindahan status sah)
+
+## A-06: pembatalan mendadak dan DIAJUKAN langsung DIBATALKAN
+- Pertanyaan: Apakah pembatalan mendadak dikenai sanksi? Bolehkah DIAJUKAN
+  langsung DIBATALKAN?
+- Keputusan: Tidak ada sanksi pembatalan dalam implementasi ini. DIAJUKAN langsung
+  DIBATALKAN TIDAK diizinkan — harus lewat DISETUJUI dulu.
+- Alasan: Tidak ada aturan sanksi eksplisit di aturan-bisnis.md. Perpindahan
+  DIAJUKAN → DIBATALKAN tidak ada di daftar perpindahan sah, jadi melempar
+  StatusTidakSahException.
+- Dampak ke kode: Peminjaman.ubahStatus() — switch case DIAJUKAN hanya mengizinkan
+  DISETUJUI atau DITOLAK.
+- Tes yang membuktikan: (tercakup di tes perpindahan tidak sah)
+
+## A-07: DITOLAK/DIBATALKAN menempati jadwal, DIAJUKAN dalam kuota
+- Pertanyaan: Apakah DITOLAK/DIBATALKAN masih menempati jadwal? Apakah DIAJUKAN
+  dihitung dalam kuota?
+- Keputusan: DITOLAK dan DIBATALKAN TIDAK menempati jadwal. DIAJUKAN TIDAK
+  dihitung dalam kuota laptop.
+- Alasan: Peminjaman yang ditolak/dibatalkan tidak akan terjadi, slot waktunya
+  harus bebas. Kuota sudah ditetapkan eksplisit di aturan-bisnis.md poin 5:
+  hanya DISETUJUI dan DIPINJAM yang dihitung.
+- Dampak ke kode: JadwalPeminjaman.bentrok() — skip DITOLAK/DIBATALKAN.
+  JadwalPeminjaman.ajukan() — cek kuota hanya untuk DISETUJUI/DIPINJAM.
+- Tes yang membuktikan: KeputusanMinggu09Test
 
 ## Asumsi lain
 

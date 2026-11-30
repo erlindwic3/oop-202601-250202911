@@ -6,7 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.JenisAset;
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
 
 /**
  * Jadwal peminjaman di memori.
@@ -38,14 +42,18 @@ public class JadwalPeminjaman {
 
     /**
      * true jika {@code baru} bentrok dengan peminjaman yang sudah ada untuk ASET YANG SAMA.
-     * Definisi "bentrok" di batas waktu (selesai sama dengan mulai): KEPUTUSAN: half-open,
-     * yaitu selesai == mulai TIDAK dianggap bentrok (lihat docs/asumsi.md).
+     * Keputusan: half-open [mulai, selesai), selesai == mulai TIDAK bentrok.
+     * Keputusan: DITOLAK/DIBATALKAN tidak lagi menempati jadwal.
      */
     public boolean bentrok(Peminjaman baru) {
         String kodeAsetBaru = baru.getAset().getKode();
         for (Peminjaman p : daftar) {
             if (!p.getAset().getKode().equals(kodeAsetBaru)) {
-                continue; // aset beda, tidak mungkin bentrok
+                continue;
+            }
+            if (p.getStatus() == StatusPeminjaman.DITOLAK
+                    || p.getStatus() == StatusPeminjaman.DIBATALKAN) {
+                continue;
             }
             boolean tumpangTindih = baru.getMulai().isBefore(p.getSelesai())
                     && p.getMulai().isBefore(baru.getSelesai());
@@ -78,11 +86,30 @@ public class JadwalPeminjaman {
     }
 
     /**
-     * TODO minggu 9: periksa lalu tambahkan.
-     * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
-     * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
+     * Periksa lalu tambahkan.
+     * Bentrok: PeminjamanBentrokException. Kuota laptop habis: KuotaHabisException.
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+
+        if (baru.getAset().getJenis() == JenisAset.LAPTOP) {
+            long jumlahAktif = 0;
+            for (Peminjaman p : daftar) {
+                boolean peminjamSama = p.getPeminjam().id().equals(baru.getPeminjam().id());
+                boolean laptop = p.getAset().getJenis() == JenisAset.LAPTOP;
+                boolean aktif = p.getStatus() == StatusPeminjaman.DISETUJUI
+                        || p.getStatus() == StatusPeminjaman.DIPINJAM;
+                if (peminjamSama && laptop && aktif) {
+                    jumlahAktif++;
+                }
+            }
+            if (jumlahAktif >= kuotaLaptop()) {
+                throw new KuotaHabisException(baru.getPeminjam().id(), kuotaLaptop());
+            }
+        }
+
+        tambah(baru);
     }
 }
