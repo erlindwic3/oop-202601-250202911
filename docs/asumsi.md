@@ -104,6 +104,13 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 - Dampak ke kode: JdbcPeminjamanDAO.cariById; status dipulihkan dengan setStatusDariPenyimpanan, bukan ubahStatus
 - Tes yang membuktikan: Minggu11DaoTest.peminjamanDisimpanDanDibacaKembali
 
+## A-10: atribut kosong pada pembuatan aset lewat API
+- Pertanyaan: bagaimana AsetRequest dipetakan ke AsetFactory bila atribut yang dibutuhkan jenis tertentu bernilai null?
+- Keputusan: atribut wajib per jenis (RUANG: kapasitas; LAPTOP: spesifikasi dan nomorInventaris; ALAT_LAB: laboratorium dan tingkatRisiko) diperiksa di AsetService. Atribut yang kosong melempar IllegalArgumentException, yang dipetakan menjadi HTTP 400
+- Alasan: data yang kurang harus gagal dengan pesan yang jelas, bukan menjadi NullPointerException yang tidak terkendali
+- Dampak ke kode: AsetService.atributDari dan AsetService.wajib, serta GlobalExceptionHandler.dataTidakValid
+- Tes yang membuktikan: (isi dengan nama tes yang benar-benar kamu tulis, lihat bagian 3)
+
 ## Asumsi lain
 
 Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.
