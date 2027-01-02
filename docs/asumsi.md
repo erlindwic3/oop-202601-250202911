@@ -90,6 +90,20 @@ Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
   JadwalPeminjaman.ajukan() — cek kuota hanya untuk DISETUJUI/DIPINJAM.
 - Tes yang membuktikan: KeputusanMinggu09Test
 
+## A-08: pemetaan hierarki aset ke tabel database
+- Pertanyaan: bagaimana memetakan Ruang, Laptop, dan AlatLab ke database?
+- Keputusan: satu tabel `aset` dengan kolom `jenis` sebagai pembeda; kolom khusus jenis (kapasitas, spesifikasi, nomor_inventaris, laboratorium, tingkat_risiko) boleh NULL
+- Alasan: skema bawaan sudah demikian, query lebih sederhana, dan tidak butuh JOIN saat membaca aset
+- Dampak ke kode: JdbcAsetDAO.simpan mengisi kolom sesuai jenis (setNull untuk kolom jenis lain), dan JdbcAsetDAO.petakan membuat objek lewat AsetFactory lalu memulihkan status dan kondisi
+- Tes yang membuktikan: Minggu11DaoTest.simpanLaluCariRuang, Minggu11DaoTest.simpanLaluCariLaptop
+
+## A-09: cara membaca peminjam saat memuat peminjaman
+- Pertanyaan: data peminjam dimuat dengan JOIN atau query terpisah?
+- Keputusan: memakai JOIN antara tabel peminjaman dan peminjam dalam satu query, sedangkan aset dimuat lewat AsetDAO.cariByKode
+- Alasan: data peminjam ikut terbaca dalam satu kali akses ke database, dan pembuatan objek aset tetap lewat AsetFactory di satu tempat
+- Dampak ke kode: JdbcPeminjamanDAO.cariById; status dipulihkan dengan setStatusDariPenyimpanan, bukan ubahStatus
+- Tes yang membuktikan: Minggu11DaoTest.peminjamanDisimpanDanDibacaKembali
+
 ## Asumsi lain
 
 Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubahan skema database, format error API, dan seterusnya.

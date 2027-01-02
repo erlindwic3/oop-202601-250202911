@@ -1,14 +1,13 @@
 package id.ac.upb.asetpinjam.mahasiswa;
 
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import id.ac.upb.asetpinjam.denda.DendaFlat;
-import id.ac.upb.asetpinjam.denda.DendaProgresif;
 import id.ac.upb.asetpinjam.denda.LayananDenda;
 import id.ac.upb.asetpinjam.factory.AsetFactory;
+import id.ac.upb.asetpinjam.kontrak.AturanDenda;
 import id.ac.upb.asetpinjam.model.AlatLab;
 import id.ac.upb.asetpinjam.model.Aset;
 import id.ac.upb.asetpinjam.model.JenisAset;
@@ -58,11 +57,13 @@ class FactoryDanDendaTest {
         assertThrows(IllegalArgumentException.class, () -> new LayananDenda(null));
     }
 
-    @Test
+     @Test
     void layananDendaMemakaiStrategiYangDisuntikkan() {
-        Aset a = AsetFactory.buat(JenisAset.RUANG, "R1", "Lab", "30");
-        long flat = new LayananDenda(new DendaFlat()).hitung(a, 3);
-        long progresif = new LayananDenda(new DendaProgresif()).hitung(a, 3);
-        assertNotEquals(flat, progresif);
+    Aset a = AsetFactory.buat(JenisAset.RUANG, "R6", "Lab", "20");
+    AturanDenda tetap = (aset, hari) -> 42L;
+    AturanDenda perHari = (aset, hari) -> hari * 1000L;
+
+        assertEquals(42L, new LayananDenda(tetap).hitung(a, 5));
+        assertEquals(5000L, new LayananDenda(perHari).hitung(a, 5));
     }
 }
